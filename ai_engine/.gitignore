@@ -1,0 +1,23 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+
+# Environment variables
+.env
+.env.*
+
+# Resume files
+*.pdf
+
+# Generated analysis
+samples/*analysis*.json
+samples/*output*.json
+
+# Temporary files
+*.tmp
+*.log
