@@ -10,6 +10,7 @@ from typing import Any, Protocol
 from starlette.concurrency import run_in_threadpool
 
 from backend.config import Settings
+from backend.errors import AppError, ErrorCode
 from backend.logging_conf import get_logger, log_event
 from backend.repositories.csv_repository import coerce_deadline, parse_skills_cell
 from backend.schemas import (
@@ -20,8 +21,9 @@ from backend.schemas import (
 )
 from backend.services.eligibility import evaluate_eligibility
 from backend.services.explainability import compute_explainable_score
+from backend.services.opportunity_mapper import map_opportunities_for_ai
 from backend.services.ranking import rank_recommendations
-from backend.services.skills import normalize_skill_list
+from backend.services.skills import extract_skills_fallback, normalize_skill_list
 
 logger = get_logger("services.matching")
 
@@ -289,6 +291,7 @@ class MockMatcher:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
         self.last_mode = "mock"
+        self.engine_indicator = "mock"
 
     async def recommend(
         self,
@@ -376,11 +379,18 @@ class LocalMatcher:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
         self.last_mode = "fallback"
+        self.engine_indicator = "local_fallback"
 
     async def recommend(
         self, profile: StudentProfileDraft, opportunities: list[dict[str, Any]]
     ) -> RecommendationResponse:
-        student_skills = normalize_skill_list(profile.skills)
+        # Extract fallback skills from resume_text if not already provided
+        raw_skills = (
+            profile.skills
+            if profile.skills
+            else extract_skills_fallback(profile.resume_text)
+        )
+        student_skills = normalize_skill_list(raw_skills)
         student_skill_map = {s.lower(): s for s in student_skills}
         resume_tokens = _tokenize(
             f"{profile.resume_text} {' '.join(profile.interests)}"
@@ -461,33 +471,179 @@ class LocalMatcher:
         )
 
 
+def _build_advanced_response(ai_result: dict[str, Any]) -> RecommendationResponse:
+    """Convert AI Engine 2.1 unified output into RecommendationResponse without re-ranking."""
+    deadline_warned: set[str] = set()
+    detected_skills = [
+        str(s) for s in (ai_result.get("detected_skills") or []) if str(s).strip()
+    ]
+    active_recs = ai_result.get("active_recommendations") or []
+
+    items: list[RecommendationItem] = []
+    for rec in active_recs:
+        if not isinstance(rec, dict):
+            continue
+        opp_id = _coerce_opportunity_id(rec.get("opportunity_id"))
+        raw_score = rec.get("match_score", 0)
+        if isinstance(raw_score, bool) or raw_score is None:
+            score: int | float = 0
+        elif isinstance(raw_score, int):
+            score = max(0, min(100, raw_score))
+        else:
+            fscore = max(0.0, min(100.0, float(raw_score)))
+            score = int(fscore) if fscore.is_integer() else round(fscore, 1)
+
+        matched = [str(s) for s in (rec.get("matched_skills") or []) if str(s).strip()]
+        missing = [str(s) for s in (rec.get("missing_skills") or []) if str(s).strip()]
+        explanation = str(
+            rec.get("advanced_explanation")
+            or rec.get("explanation")
+            or "Matched based on your profile."
+        ).strip()
+        deadline = coerce_deadline(rec.get("deadline"), deadline_warned)
+
+        items.append(
+            RecommendationItem(
+                opportunity_id=opp_id,
+                title=str(rec.get("title") or f"Opportunity {opp_id}").strip(),
+                type=str(rec.get("type") or "Opportunity").strip(),
+                match_score=score,
+                matched_skills=matched,
+                missing_skills=missing,
+                explanation=explanation,
+                deadline=deadline,
+            )
+        )
+
+    engine_version = str(ai_result.get("engine_version") or "2.1.0")
+    advanced_payload = dict(ai_result)
+    # Expose full unfiltered list clearly under all_recommendations as well
+    if "recommendations" in advanced_payload and "all_recommendations" not in advanced_payload:
+        advanced_payload["all_recommendations"] = advanced_payload.pop("recommendations")
+
+    return RecommendationResponse(
+        student_profile=StudentProfile(skills=detected_skills),
+        recommendations=items,
+        engine_mode=f"advanced_v{engine_version}",
+        advanced_analysis=advanced_payload,
+    )
+
+
 class RealMatcher:
-    """Adapter wrapping ai_engine.matcher.get_recommendations via lazy import + threadpool."""
+    """Adapter wrapping BEYOND Advanced AI Engine 2.1 via lazy import + threadpool."""
 
     mode_name = "real"
 
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
         self.last_mode = "real"
+        self.engine_indicator = "advanced_v2.1"
 
     async def recommend(
         self, profile: StudentProfileDraft, opportunities: list[dict[str, Any]]
     ) -> RecommendationResponse:
-        from ai_engine.matcher import get_recommendations
+        try:
+            from ai_engine.recommendation_engine import (
+                analyze_student,
+                analyze_student_from_text,
+            )
 
-        ai_profile = profile.to_ai_dict()
-        raw_result = await asyncio.wait_for(
-            run_in_threadpool(get_recommendations, ai_profile, opportunities),
-            timeout=self._settings.ai_engine_timeout_seconds,
-        )
-        self.last_mode = "real"
-        return _normalise(
-            raw_result,
-            opportunities=opportunities,
-            student_skills=profile.skills,
+            use_v21 = True
+        except ImportError:
+            use_v21 = False
+
+        if not use_v21:
+            try:
+                from ai_engine.matcher import get_recommendations
+
+                ai_profile = profile.to_ai_dict()
+                raw_result = await asyncio.wait_for(
+                    run_in_threadpool(get_recommendations, ai_profile, opportunities),
+                    timeout=self._settings.ai_engine_timeout_seconds,
+                )
+            except Exception as exc:
+                if self._settings.ai_engine_mode == "real":
+                    raise AppError(
+                        code=ErrorCode.AI_ENGINE_ERROR,
+                        message=f"AI engine failed: {type(exc).__name__}.",
+                        status_code=503,
+                        field="resume",
+                    ) from exc
+                raise
+            self.last_mode = "real"
+            self.engine_indicator = "legacy_v1.0"
+            return _normalise(
+                raw_result,
+                opportunities=opportunities,
+                student_skills=profile.skills,
+                top_k=self._settings.top_k_recommendations,
+                min_score=self._settings.min_match_score,
+            )
+
+        mapped_opps = map_opportunities_for_ai(opportunities)
+        prefs = profile.to_ai_preferences(
+            daily_learning_hours=self._settings.default_daily_learning_hours,
+            readiness_threshold=self._settings.default_readiness_threshold,
             top_k=self._settings.top_k_recommendations,
-            min_score=self._settings.min_match_score,
         )
+
+        try:
+            if profile.resume_text or not profile.pdf_bytes:
+                ai_result = await asyncio.wait_for(
+                    run_in_threadpool(
+                        analyze_student_from_text,
+                        profile.resume_text,
+                        mapped_opps,
+                        prefs,
+                    ),
+                    timeout=self._settings.ai_engine_timeout_seconds,
+                )
+            else:
+                ai_result = await asyncio.wait_for(
+                    run_in_threadpool(
+                        analyze_student,
+                        profile.pdf_bytes,
+                        mapped_opps,
+                        prefs,
+                    ),
+                    timeout=self._settings.ai_engine_timeout_seconds,
+                )
+        except asyncio.TimeoutError as exc:
+            log_event(
+                logger,
+                logging.ERROR,
+                "ai_engine_timeout",
+                extra={"timeout_seconds": self._settings.ai_engine_timeout_seconds},
+            )
+            if self._settings.ai_engine_mode == "real":
+                raise AppError(
+                    code=ErrorCode.AI_ENGINE_ERROR,
+                    message="Advanced AI engine timed out while analyzing the resume.",
+                    status_code=503,
+                    field="resume",
+                ) from exc
+            raise
+        except AppError:
+            raise
+        except Exception as exc:
+            log_event(
+                logger,
+                logging.ERROR,
+                "ai_engine_failure",
+                extra={"error": f"{type(exc).__name__}: {exc}"},
+            )
+            if self._settings.ai_engine_mode == "real":
+                raise AppError(
+                    code=ErrorCode.AI_ENGINE_ERROR,
+                    message=f"Advanced AI engine failed: {type(exc).__name__}.",
+                    status_code=503,
+                    field="resume",
+                ) from exc
+            raise
+
+        self.last_mode = "real"
+        self.engine_indicator = f"advanced_v{ai_result.get('engine_version', '2.1.0')}"
+        return _build_advanced_response(ai_result)
 
 
 class FallbackMatcher:
@@ -501,6 +657,7 @@ class FallbackMatcher:
         self._local = LocalMatcher(settings)
         self._mock = MockMatcher(settings)
         self.last_mode = "fallback"
+        self.engine_indicator = "local_fallback"
 
     async def recommend(
         self, profile: StudentProfileDraft, opportunities: list[dict[str, Any]]
@@ -508,11 +665,16 @@ class FallbackMatcher:
         try:
             response = await self._real.recommend(profile, opportunities)
             self.last_mode = "real"
+            self.engine_indicator = getattr(self._real, "engine_indicator", "advanced_v2.1")
             log_event(
                 logger,
                 logging.INFO,
                 "ai_mode_selected",
-                extra={"mode": "real", "count": len(response.recommendations)},
+                extra={
+                    "mode": "real",
+                    "engine": self.engine_indicator,
+                    "count": len(response.recommendations),
+                },
             )
             return response
         except Exception as exc:
@@ -526,6 +688,7 @@ class FallbackMatcher:
                 },
             )
             self.last_mode = "fallback"
+            self.engine_indicator = "local_fallback"
             if opportunities:
                 return await self._local.recommend(profile, opportunities)
             return await self._mock.recommend(

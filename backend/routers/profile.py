@@ -79,6 +79,7 @@ async def get_profile(profile_id: str, request: Request) -> StudentProfileRecord
 @router.post(
     "/recommendations",
     response_model=RecommendationResponse,
+    response_model_exclude_none=True,
     summary="Recommend Opportunities from Manual Profile",
     description="Generate ranked recommendations from a manually entered JSON student profile without uploading a PDF.",
 )
@@ -97,11 +98,17 @@ async def recommend_for_manual_profile(
         branch=payload.branch.strip().upper() if payload.branch else None,
         academic_year=payload.academic_year,
         cgpa=payload.cgpa,
-        resume_text=" ".join(norm_skills + payload.interests),
+        weekly_hours=payload.weekly_hours,
+        has_user_skills=bool(norm_skills),
+        has_user_education=bool(payload.education and payload.education.strip()),
+        resume_text="",
     )
     opportunities = repository.list_all()
     result = await matcher.recommend(draft, opportunities)
     response.headers["X-AI-Mode"] = getattr(
         matcher, "last_mode", getattr(matcher, "mode_name", "mock")
+    )
+    response.headers["X-AI-Engine"] = getattr(
+        matcher, "engine_indicator", response.headers["X-AI-Mode"]
     )
     return result

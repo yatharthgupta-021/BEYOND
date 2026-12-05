@@ -86,3 +86,61 @@ def test_cors_preflight_allows_vite_origin(client: TestClient) -> None:
     assert resp.status_code == 200
     assert resp.headers.get("access-control-allow-origin") == "http://localhost:5173"
     assert resp.headers.get("access-control-allow-credentials") == "true"
+
+
+def test_env_cors_trailing_slash_port_and_strict_real_mode(monkeypatch) -> None:
+    from backend.config import load_settings
+
+    monkeypatch.setenv(
+        "CORS_ORIGINS",
+        "https://beyound-app.vercel.app/, http://localhost:5173/",
+    )
+    monkeypatch.setenv("CORS_ORIGIN_REGEX", r"https://beyound-.*\.vercel\.app")
+    monkeypatch.setenv("PORT", "10000")
+    monkeypatch.setenv("AI_ENGINE_MODE", "real")
+
+    cfg = load_settings()
+    assert cfg.port == 10000
+    assert cfg.host == "0.0.0.0"
+    assert cfg.ai_engine_mode == "real"
+    assert cfg.cors_origins == [
+        "https://beyound-app.vercel.app",
+        "http://localhost:5173",
+    ]
+
+    app = create_app(settings=cfg)
+    with TestClient(app) as tc:
+        health_resp = tc.get("/health")
+        assert health_resp.status_code == 200
+        hdata = health_resp.json()
+        assert hdata["status"] == "ok"
+        assert hdata["ai_engine_mode"] == "real"
+        assert hdata["ai_engine_available"] is True
+        assert hdata["dataset"]["exists"] is True
+        assert hdata["dataset"]["count"] > 0
+
+        vercel_cors = tc.options(
+            "/health",
+            headers={
+                "Origin": "https://beyound-app.vercel.app",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        assert vercel_cors.status_code == 200
+        assert (
+            vercel_cors.headers.get("access-control-allow-origin")
+            == "https://beyound-app.vercel.app"
+        )
+
+        preview_cors = tc.options(
+            "/health",
+            headers={
+                "Origin": "https://beyound-git-main.vercel.app",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        assert preview_cors.status_code == 200
+        assert (
+            preview_cors.headers.get("access-control-allow-origin")
+            == "https://beyound-git-main.vercel.app"
+        )

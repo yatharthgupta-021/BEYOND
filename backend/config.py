@@ -21,9 +21,9 @@ VALID_EMBEDDINGS_MODES = {"auto", "off"}
 
 
 def _parse_cors_origins(raw: str) -> list[str]:
-    origins = [item.strip() for item in raw.split(",") if item.strip()]
+    origins = [item.strip().rstrip("/") for item in raw.split(",") if item.strip()]
     # Never allow wildcard when allow_credentials=True is enabled
-    return [o for o in origins if o != "*"]
+    return [o for o in origins if o and o != "*"]
 
 
 def _parse_int(name: str, default: int, minimum: int = 0) -> int:
@@ -67,6 +67,9 @@ class Settings:
     ai_engine_mode: str
     ai_engine_timeout_seconds: float
     embeddings_enabled: str
+    default_daily_learning_hours: float = 2.0
+    default_readiness_threshold: int = 70
+    cors_origin_regex: str | None = None
     repo_root: Path = REPO_ROOT
 
     @property
@@ -95,15 +98,18 @@ def load_settings() -> Settings:
         "CORS_ORIGINS",
         "http://localhost:5173,http://127.0.0.1:5173",
     )
+    cors_regex = os.getenv("CORS_ORIGIN_REGEX", "").strip() or None
+    default_host = "0.0.0.0" if os.getenv("PORT", "").strip() else "127.0.0.1"
 
     return Settings(
         app_name="opportunityhub-backend",
         app_version="0.1.0",
         app_env=os.getenv("APP_ENV", "dev").strip() or "dev",
         log_level=os.getenv("LOG_LEVEL", "INFO").strip().upper() or "INFO",
-        host=os.getenv("HOST", "127.0.0.1").strip() or "127.0.0.1",
+        host=os.getenv("HOST", default_host).strip() or default_host,
         port=_parse_int("PORT", 8000, minimum=1),
         cors_origins=_parse_cors_origins(cors_raw),
+        cors_origin_regex=cors_regex,
         data_path=os.getenv("DATA_PATH", "data/opportunities.csv").strip()
         or "data/opportunities.csv",
         max_upload_mb=_parse_int("MAX_UPLOAD_MB", 5, minimum=1),
@@ -115,5 +121,11 @@ def load_settings() -> Settings:
             "AI_ENGINE_TIMEOUT_SECONDS", 20.0, minimum=1.0
         ),
         embeddings_enabled=embeddings,
+        default_daily_learning_hours=_parse_float(
+            "DEFAULT_DAILY_LEARNING_HOURS", 2.0, minimum=0.5
+        ),
+        default_readiness_threshold=_parse_int(
+            "DEFAULT_READINESS_THRESHOLD", 70, minimum=1
+        ),
         repo_root=REPO_ROOT,
     )

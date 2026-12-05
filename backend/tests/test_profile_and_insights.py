@@ -56,7 +56,8 @@ def test_manual_profile_crud_and_recommendations(temp_opportunities_csv: Path) -
             },
         )
         assert rec_resp.status_code == 200
-        assert rec_resp.headers.get("x-ai-mode") == "fallback"
+        assert rec_resp.headers.get("x-ai-mode") == "real"
+        assert rec_resp.headers.get("x-ai-engine") == "advanced_v2.1.0"
         validated = RecommendationResponse.model_validate(rec_resp.json())
         assert len(validated.recommendations) >= 1
         assert validated.student_profile.skills == ["Python", "SQL"]

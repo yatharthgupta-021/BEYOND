@@ -1,0 +1,44 @@
+# Node / Frontend build artifacts
+node_modules/
+dist/
+
+# Python virtual environments & bytecode
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.pyc
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Confidential resumes & uploaded documents
+*.pdf
+resumes/
+uploads/
+
+# API keys, certificates & secrets
+*.pem
+*.key
+*.secret
+secrets/
+.secrets
+credentials*.json
+*service-account*.json
+
+# Generated AI outputs, logs & temp files
+ai_engine/samples/*analysis*.json
+ai_engine/samples/*output*.json
+*.tmp
+*.log
+
+# OS artifacts
+.DS_Store
+Thumbs.db

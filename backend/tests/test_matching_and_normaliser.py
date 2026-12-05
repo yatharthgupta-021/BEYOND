@@ -76,8 +76,11 @@ def test_normalise_handles_all_tolerated_variants() -> None:
 
 
 def test_auto_mode_without_ai_engine_uses_deterministic_local_matcher(
-    temp_opportunities_csv: Path, sample_resume_pdf: Path
+    monkeypatch, temp_opportunities_csv: Path, sample_resume_pdf: Path
 ) -> None:
+    monkeypatch.setitem(sys.modules, "ai_engine", None)
+    monkeypatch.setitem(sys.modules, "ai_engine.recommendation_engine", None)
+    monkeypatch.setitem(sys.modules, "ai_engine.matcher", None)
     app = create_app(
         settings=make_test_settings(
             data_path=temp_opportunities_csv, ai_engine_mode="auto"
@@ -110,8 +113,11 @@ def test_auto_mode_without_ai_engine_uses_deterministic_local_matcher(
 
 
 def test_auto_mode_without_ai_engine_and_missing_csv_never_500s(
-    tmp_path: Path, sample_resume_pdf: Path
+    monkeypatch, tmp_path: Path, sample_resume_pdf: Path
 ) -> None:
+    monkeypatch.setitem(sys.modules, "ai_engine", None)
+    monkeypatch.setitem(sys.modules, "ai_engine.recommendation_engine", None)
+    monkeypatch.setitem(sys.modules, "ai_engine.matcher", None)
     app = create_app(
         settings=make_test_settings(
             data_path=tmp_path / "missing.csv", ai_engine_mode="auto"
@@ -150,6 +156,7 @@ def test_auto_mode_with_stub_ai_engine_returns_real_mode(
 
     stub_matcher.get_recommendations = fake_get_recommendations  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "ai_engine", stub_pkg)
+    monkeypatch.setitem(sys.modules, "ai_engine.recommendation_engine", None)
     monkeypatch.setitem(sys.modules, "ai_engine.matcher", stub_matcher)
 
     app = create_app(
@@ -186,6 +193,7 @@ def test_auto_mode_falls_back_when_stub_ai_engine_raises_or_times_out(
 
     stub_matcher.get_recommendations = exploding_get_recommendations  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "ai_engine", stub_pkg)
+    monkeypatch.setitem(sys.modules, "ai_engine.recommendation_engine", None)
     monkeypatch.setitem(sys.modules, "ai_engine.matcher", stub_matcher)
 
     app = create_app(

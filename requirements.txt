@@ -1,0 +1,14 @@
+# BEYOUND Production & Verification Dependencies (Python 3.11+ / Linux & Windows)
+# Core web stack
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.30.0,<1.0.0
+pydantic>=2.7.0,<3.0.0
+python-multipart>=0.0.9,<1.0.0
+python-dotenv>=1.0.0,<2.0.0
+
+# PDF parsing for backend + Advanced AI Engine 2.1 (no heavyweight ML libs required)
+PyMuPDF>=1.24.0,<3.0.0
+
+# Test suite verification
+pytest>=8.0.0,<10.0.0
+httpx>=0.27.0,<1.0.0

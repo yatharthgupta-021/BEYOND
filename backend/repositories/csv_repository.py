@@ -235,6 +235,33 @@ class CsvOpportunityRepository:
                             normalized.get("deadline"), self._warned_deadlines
                         ),
                     }
+                    # Preserve optional structured columns when present without fabricating missing ones
+                    for opt_key in (
+                        "preferred_skills",
+                        "domain",
+                        "education",
+                        "education_requirements",
+                        "academic_year",
+                        "min_cgpa",
+                        "min_experience",
+                        "experience_required",
+                        "graduation_year",
+                        "location",
+                        "work_mode",
+                        "salary",
+                        "stipend",
+                        "application_url",
+                        "source",
+                        "company",
+                        "organisation",
+                    ):
+                        raw_opt = normalized.get(opt_key)
+                        if raw_opt is not None and str(raw_opt).strip():
+                            record[opt_key] = (
+                                parse_skills_cell(raw_opt)
+                                if opt_key == "preferred_skills"
+                                else str(raw_opt).strip()
+                            )
                     items.append(record)
                     by_id[str(opp_id)] = record
 

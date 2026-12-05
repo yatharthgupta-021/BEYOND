@@ -13,7 +13,7 @@ from backend.errors import register_exception_handlers
 from backend.logging_conf import configure_logging, get_logger, log_event
 from backend.middleware import RequestContextMiddleware
 from backend.repositories.csv_repository import CsvOpportunityRepository
-from backend.routers import health, insights, opportunities, profile, recommendations
+from backend.routers import advanced, health, insights, opportunities, profile, recommendations
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -58,10 +58,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cfg.cors_origins,
+        allow_origin_regex=cfg.cors_origin_regex,
         allow_credentials=True,
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["*"],
-        expose_headers=["X-AI-Mode", "X-Request-ID", "X-Process-Time-Ms"],
+        expose_headers=["X-AI-Mode", "X-AI-Engine", "X-Request-ID", "X-Process-Time-Ms"],
     )
     app.add_middleware(RequestContextMiddleware)
 
@@ -72,8 +73,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(recommendations.router)
     app.include_router(profile.router)
     app.include_router(insights.router)
+    app.include_router(advanced.router)
 
     return app
 
 
 app = create_app()
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    runtime_settings = load_settings()
+    uvicorn.run(
+        "backend.main:app",
+        host=runtime_settings.host,
+        port=runtime_settings.port,
+        log_level=runtime_settings.log_level.lower(),
+    )

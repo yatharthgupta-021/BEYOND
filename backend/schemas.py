@@ -14,6 +14,7 @@ class StudentProfileDraft:
 
     skills: list[str] = dc_field(default_factory=list)
     resume_text: str = ""
+    pdf_bytes: bytes | None = None
     student_id: int = 1
     name: str = "Student"
     education: str = "Unknown"
@@ -21,9 +22,16 @@ class StudentProfileDraft:
     branch: str | None = None
     academic_year: int | None = None
     cgpa: float | None = None
+    graduation_year: int | None = None
+    experience_years: float | None = None
+    weekly_hours: int | None = None
+    preferred_locations: list[str] | str | None = None
+    preferred_work_mode: str | None = None
+    has_user_skills: bool = False
+    has_user_education: bool = False
 
     def to_ai_dict(self) -> dict[str, Any]:
-        """Convert to the agreed StudentProfile dict shape for ai_engine."""
+        """Convert to the agreed StudentProfile dict shape for legacy ai_engine."""
         return {
             "student_id": self.student_id,
             "name": self.name,
@@ -32,6 +40,51 @@ class StudentProfileDraft:
             "interests": list(self.interests),
             "resume_text": self.resume_text,
         }
+
+    def to_ai_preferences(
+        self,
+        *,
+        daily_learning_hours: float = 2.0,
+        readiness_threshold: int = 70,
+        top_k: int | None = None,
+        category: str | None = None,
+    ) -> dict[str, Any]:
+        """Build preferences dict for AI Engine 2.1 without fabricating missing user fields."""
+        hours = (
+            round(self.weekly_hours / 7.0, 2)
+            if self.weekly_hours is not None and self.weekly_hours > 0
+            else daily_learning_hours
+        )
+        prefs: dict[str, Any] = {
+            "daily_learning_hours": hours,
+            "readiness_threshold": readiness_threshold,
+        }
+        if top_k is not None:
+            prefs["top_k"] = top_k
+        if category:
+            prefs["category"] = category
+        if self.has_user_skills and self.skills:
+            prefs["skills"] = list(self.skills)
+        if self.has_user_education and self.education and self.education.lower() != "unknown":
+            edu_str = f"{self.education} {self.branch}".strip() if self.branch else self.education
+            prefs["education"] = edu_str
+        elif self.branch:
+            prefs["education"] = self.branch
+        if self.academic_year is not None:
+            prefs["academic_year"] = self.academic_year
+        if self.cgpa is not None:
+            prefs["cgpa"] = self.cgpa
+        if self.graduation_year is not None:
+            prefs["graduation_year"] = self.graduation_year
+        if self.experience_years is not None:
+            prefs["experience_years"] = self.experience_years
+        if self.interests:
+            prefs["interests"] = list(self.interests)
+        if self.preferred_locations:
+            prefs["preferred_locations"] = self.preferred_locations
+        if self.preferred_work_mode:
+            prefs["preferred_work_mode"] = self.preferred_work_mode
+        return prefs
 
 
 class StudentProfile(BaseModel):
@@ -140,6 +193,14 @@ class RecommendationResponse(BaseModel):
 
     student_profile: StudentProfile
     recommendations: list[RecommendationItem]
+    engine_mode: str | None = Field(
+        default=None,
+        description="Active engine indicator when Advanced AI Engine 2.1 is used (e.g., 'advanced_v2.1').",
+    )
+    advanced_analysis: dict[str, Any] | None = Field(
+        default=None,
+        description="Complete BEYOND Advanced AI Engine 2.1 intelligence payload.",
+    )
 
 
 class ErrorDetail(BaseModel):
@@ -199,6 +260,7 @@ class HealthResponse(BaseModel):
     env: str = Field(..., examples=["dev"])
     ai_engine_mode: str = Field(..., examples=["mock"])
     ai_engine_available: bool = Field(..., examples=[False])
+    ai_engine_version: str | None = Field(default=None, examples=["2.1.0"])
     dataset: DatasetStatus
     timestamp: str = Field(..., examples=["2026-12-05T10:00:00Z"])
 
@@ -321,3 +383,127 @@ class CareerPathResponse(BaseModel):
     total_estimated_hours: int
     total_weeks: int
     steps: list[LearningStepOut]
+
+
+# ---------------------------------------------------------------------------
+# Advanced AI Engine 2.1 interactive schemas
+# ---------------------------------------------------------------------------
+
+
+class AdvancedAnalyzeRequest(BaseModel):
+    """Request payload for POST /advanced/analyze."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    resume_text: str = Field(default="", description="Optional raw resume text.")
+    skills: list[str] = Field(default_factory=list, examples=[["Python", "SQL"]])
+    education: str | None = Field(default=None, examples=["B.Tech CSE"])
+    academic_year: int | None = Field(default=None, ge=1, le=4, examples=[3])
+    cgpa: float | None = Field(default=None, ge=0.0, le=10.0, examples=[8.2])
+    graduation_year: int | None = Field(default=None, ge=2020, le=2035, examples=[2027])
+    experience_years: float | None = Field(default=None, ge=0.0, le=30.0)
+    interests: list[str] = Field(default_factory=list, examples=[["Data Science"]])
+    preferred_locations: list[str] | str | None = Field(default=None)
+    preferred_work_mode: str | None = Field(default=None, examples=["Remote"])
+    daily_learning_hours: float = Field(default=2.0, ge=0.5, le=16.0)
+    readiness_threshold: int = Field(default=70, ge=1, le=100)
+    top_k: int | None = Field(default=10, ge=1, le=100)
+    category: str | None = Field(default=None, examples=["internships"])
+    current_date: str | None = Field(default=None, examples=["2026-12-05"])
+
+
+class AdvancedAnalysisResponse(BaseModel):
+    """Response payload for POST /advanced/analyze."""
+
+    engine_mode: str = Field(..., examples=["advanced_v2.1"])
+    engine_version: str = Field(..., examples=["2.1.0"])
+    analysis: dict[str, Any]
+
+
+class SkillSimulationRequest(BaseModel):
+    """Request payload for POST /advanced/simulate-skills."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    student_skills: list[str] = Field(default_factory=list, examples=[["Python", "SQL"]])
+    simulated_skills: list[str] = Field(default_factory=list, examples=[["Docker", "FastAPI"]])
+    opportunity_id: int | str | None = Field(default=None, examples=[101])
+    daily_learning_hours: float = Field(default=2.0, ge=0.5, le=16.0)
+    readiness_threshold: int = Field(default=70, ge=1, le=100)
+    top_k: int = Field(default=10, ge=1, le=50)
+    current_date: str | None = Field(default=None, examples=["2026-12-05"])
+
+
+class SkillSimulationResponse(BaseModel):
+    """Response payload for POST /advanced/simulate-skills."""
+
+    engine_mode: str = Field(..., examples=["advanced_v2.1"])
+    student_skills: list[str]
+    simulated_skills: list[str]
+    future_fit: dict[str, Any] | list[dict[str, Any]]
+    skill_impact: dict[str, Any] | None = None
+
+
+class OpportunityCompareRequest(BaseModel):
+    """Request payload for POST /advanced/compare."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    opportunity_id_a: int | str = Field(..., examples=[101])
+    opportunity_id_b: int | str = Field(..., examples=[102])
+    skills: list[str] = Field(default_factory=list, examples=[["Python", "SQL"]])
+    education: str | None = Field(default=None, examples=["B.Tech CSE"])
+    academic_year: int | None = Field(default=None, ge=1, le=4, examples=[3])
+    cgpa: float | None = Field(default=None, ge=0.0, le=10.0, examples=[8.0])
+    graduation_year: int | None = Field(default=None, ge=2020, le=2035)
+    experience_years: float | None = Field(default=None, ge=0.0, le=30.0)
+    interests: list[str] = Field(default_factory=list)
+    preferred_locations: list[str] | str | None = Field(default=None)
+    preferred_work_mode: str | None = Field(default=None)
+    daily_learning_hours: float = Field(default=2.0, ge=0.5, le=16.0)
+    current_date: str | None = Field(default=None, examples=["2026-12-05"])
+
+
+class OpportunityCompareResponse(BaseModel):
+    """Response payload for POST /advanced/compare."""
+
+    engine_mode: str = Field(..., examples=["advanced_v2.1"])
+    comparison: dict[str, Any]
+
+
+class AdvancedRoadmapRequest(BaseModel):
+    """Request payload for POST /advanced/roadmap."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    student_skills: list[str] = Field(default_factory=list, examples=[["Python", "SQL"]])
+    mode: str = Field(default="upcoming_deadlines", examples=["upcoming_deadlines"])
+    opportunity_id: int | str | None = Field(default=None, examples=[101])
+    daily_learning_hours: float = Field(default=2.0, ge=0.5, le=16.0)
+    max_skills: int = Field(default=6, ge=1, le=20)
+    time_budget_hours: float | None = Field(default=None, ge=1.0, le=500.0)
+    current_date: str | None = Field(default=None, examples=["2026-12-05"])
+
+
+class AdvancedRoadmapResponse(BaseModel):
+    """Response payload for POST /advanced/roadmap."""
+
+    engine_mode: str = Field(..., examples=["advanced_v2.1"])
+    roadmap: dict[str, Any]
+
+
+class ResumeAdviceRequest(BaseModel):
+    """Request payload for POST /advanced/resume-advice."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    opportunity_id: int | str = Field(..., examples=[101])
+    resume_text: str = Field(default="")
+    skills: list[str] = Field(default_factory=list, examples=[["Python", "SQL"]])
+
+
+class ResumeAdviceResponse(BaseModel):
+    """Response payload for POST /advanced/resume-advice."""
+
+    engine_mode: str = Field(..., examples=["advanced_v2.1"])
+    advice: dict[str, Any]

@@ -10,7 +10,7 @@ from backend.repositories.base import OpportunityRepository
 from backend.schemas import ErrorResponse, RecommendationResponse, StudentProfileDraft
 from backend.services.matching import Matcher
 from backend.services.pdf import validate_and_extract_pdf
-from backend.services.skills import extract_skills_with_ai_fallback
+from backend.services.skills import extract_skills_fallback
 
 router = APIRouter(tags=["Recommendations"])
 
@@ -100,6 +100,7 @@ _ERROR_RESPONSES = {
 @router.post(
     "/recommendations",
     response_model=RecommendationResponse,
+    response_model_exclude_none=True,
     summary="Generate Opportunity Recommendations from Resume PDF",
     description=(
         "Upload a single student resume PDF using multipart/form-data with field name **`resume`**. "
@@ -119,8 +120,10 @@ async def recommend_opportunities(
     matcher: Matcher = Depends(get_matcher),
 ) -> RecommendationResponse:
     extracted = await validate_and_extract_pdf(resume, settings)
-    skills = extract_skills_with_ai_fallback(
-        extracted.text, use_ai_engine=(settings.ai_engine_mode != "mock")
+    skills = (
+        extract_skills_fallback(extracted.text)
+        if settings.ai_engine_mode == "mock"
+        else []
     )
     profile = StudentProfileDraft(skills=skills, resume_text=extracted.text)
 
@@ -128,5 +131,8 @@ async def recommend_opportunities(
     result = await matcher.recommend(profile, opportunities)
     response.headers["X-AI-Mode"] = getattr(
         matcher, "last_mode", getattr(matcher, "mode_name", "mock")
+    )
+    response.headers["X-AI-Engine"] = getattr(
+        matcher, "engine_indicator", response.headers["X-AI-Mode"]
     )
     return result

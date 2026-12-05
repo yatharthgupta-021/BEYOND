@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends
 from backend.config import Settings
 from backend.dependencies import (
     ai_engine_status,
+    ai_engine_version,
     get_effective_ai_mode,
     get_repository,
     get_settings,
@@ -65,6 +66,7 @@ async def health(
         env=settings.app_env,
         ai_engine_mode=get_effective_ai_mode(settings),
         ai_engine_available=ai_available,
+        ai_engine_version=ai_engine_version() if settings.ai_engine_mode != "mock" else None,
         dataset=DatasetStatus(
             path=dataset_path_str,
             exists=dataset_exists,

@@ -7,17 +7,32 @@ from fastapi import Depends, Request
 from backend.config import Settings, load_settings
 from backend.repositories.base import OpportunityRepository
 from backend.repositories.csv_repository import CsvOpportunityRepository
-from backend.services.matching import FallbackMatcher, Matcher, MockMatcher
+from backend.services.matching import FallbackMatcher, Matcher, MockMatcher, RealMatcher
 
 
 def ai_engine_status() -> tuple[bool, str]:
     """Probe ai_engine availability without importing it at module top level."""
     try:
-        from ai_engine.matcher import get_recommendations  # noqa: F401
+        from ai_engine.recommendation_engine import analyze_student_from_text  # noqa: F401
 
-        return True, "available"
-    except Exception as exc:
-        return False, f"{type(exc).__name__}: {exc}"
+        return True, "available:2.1.0"
+    except Exception:
+        try:
+            from ai_engine.matcher import get_recommendations  # noqa: F401
+
+            return True, "available:1.0.0"
+        except Exception as exc:
+            return False, f"{type(exc).__name__}: {exc}"
+
+
+def ai_engine_version() -> str | None:
+    """Return detected AI engine version string if available."""
+    available, detail = ai_engine_status()
+    if not available:
+        return None
+    if ":" in detail:
+        return detail.split(":", 1)[1]
+    return None
 
 
 def get_settings(request: Request) -> Settings:
@@ -52,4 +67,6 @@ def get_matcher(settings: Settings = Depends(get_settings)) -> Matcher:
     """Provide the active recommendation matcher based on AI_ENGINE_MODE."""
     if settings.ai_engine_mode == "mock":
         return MockMatcher(settings)
+    if settings.ai_engine_mode == "real":
+        return RealMatcher(settings)
     return FallbackMatcher(settings)
