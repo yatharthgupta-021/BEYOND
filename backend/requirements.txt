@@ -1,0 +1,20 @@
+# Core web stack (Python 3.11+ compatible)
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.30.0,<1.0.0
+pydantic>=2.7.0,<3.0.0
+python-multipart>=0.0.9,<1.0.0
+python-dotenv>=1.0.0,<2.0.0
+
+# Data & PDF processing (offline-capable, Python 3.11+ compatible)
+pandas>=2.2.0,<3.1.0
+PyMuPDF>=1.24.0,<2.5.0
+
+# Testing
+pytest>=8.0.0,<10.0.0
+httpx>=0.27.0,<1.0.0
+
+# ---------------------------------------------------------------------------
+# Optional extras (owned by ai_engine, NOT required for backend Phase 1/2):
+# sentence-transformers>=3.0.0
+# scikit-learn>=1.5.0
+# ---------------------------------------------------------------------------
