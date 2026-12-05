@@ -1,0 +1,60 @@
+{
+  "version": "2.1.0",
+  "note": "Curated free official documentation resources. Links are not live-verified offline (url_verified: false).",
+  "resources": {
+    "Python": [
+      {"title": "The Python Tutorial", "provider": "Python Software Foundation", "url": "https://docs.python.org/3/tutorial/", "type": "Official Documentation", "url_verified": false}
+    ],
+    "SQL": [
+      {"title": "PostgreSQL Tutorial", "provider": "PostgreSQL Global Development Group", "url": "https://www.postgresql.org/docs/current/tutorial.html", "type": "Official Documentation", "url_verified": false}
+    ],
+    "Git": [
+      {"title": "Pro Git Book", "provider": "Git SCM", "url": "https://git-scm.com/book/en/v2", "type": "Free Book", "url_verified": false}
+    ],
+    "GitHub": [
+      {"title": "GitHub Get Started Documentation", "provider": "GitHub", "url": "https://docs.github.com/en/get-started", "type": "Official Documentation", "url_verified": false}
+    ],
+    "FastAPI": [
+      {"title": "FastAPI Tutorial - User Guide", "provider": "FastAPI", "url": "https://fastapi.tiangolo.com/tutorial/", "type": "Official Documentation", "url_verified": false}
+    ],
+    "Flask": [
+      {"title": "Flask User's Guide", "provider": "Pallets Projects", "url": "https://flask.palletsprojects.com/en/latest/quickstart/", "type": "Official Documentation", "url_verified": false}
+    ],
+    "React": [
+      {"title": "Learn React", "provider": "React", "url": "https://react.dev/learn", "type": "Official Documentation", "url_verified": false}
+    ],
+    "JavaScript": [
+      {"title": "MDN JavaScript Guide", "provider": "MDN Web Docs", "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide", "type": "Official Documentation", "url_verified": false}
+    ],
+    "HTML": [
+      {"title": "MDN HTML: HyperText Markup Language", "provider": "MDN Web Docs", "url": "https://developer.mozilla.org/en-US/docs/Web/HTML", "type": "Official Documentation", "url_verified": false}
+    ],
+    "CSS": [
+      {"title": "MDN CSS: Cascading Style Sheets", "provider": "MDN Web Docs", "url": "https://developer.mozilla.org/en-US/docs/Web/CSS", "type": "Official Documentation", "url_verified": false}
+    ],
+    "TypeScript": [
+      {"title": "TypeScript for JavaScript Programmers", "provider": "TypeScript", "url": "https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html", "type": "Official Documentation", "url_verified": false}
+    ],
+    "Machine Learning": [
+      {"title": "Scikit-learn Supervised Learning Guide", "provider": "Scikit-learn", "url": "https://scikit-learn.org/stable/supervised_learning.html", "type": "Official Documentation", "url_verified": false}
+    ],
+    "Scikit-learn": [
+      {"title": "Scikit-learn Getting Started", "provider": "Scikit-learn", "url": "https://scikit-learn.org/stable/getting_started.html", "type": "Official Documentation", "url_verified": false}
+    ],
+    "Pandas": [
+      {"title": "Pandas Getting Started Tutorials", "provider": "Pandas", "url": "https://pandas.pydata.org/docs/getting_started/index.html", "type": "Official Documentation", "url_verified": false}
+    ],
+    "NumPy": [
+      {"title": "NumPy: the absolute basics for beginners", "provider": "NumPy", "url": "https://numpy.org/doc/stable/user/absolute_beginners.html", "type": "Official Documentation", "url_verified": false}
+    ],
+    "Docker": [
+      {"title": "Docker Get Started Guide", "provider": "Docker", "url": "https://docs.docker.com/get-started/", "type": "Official Documentation", "url_verified": false}
+    ],
+    "Kubernetes": [
+      {"title": "Learn Kubernetes Basics", "provider": "Kubernetes", "url": "https://kubernetes.io/docs/tutorials/kubernetes-basics/", "type": "Official Documentation", "url_verified": false}
+    ],
+    "Figma": [
+      {"title": "Figma Learn Design Basics", "provider": "Figma", "url": "https://help.figma.com/hc/en-us", "type": "Official Documentation", "url_verified": false}
+    ]
+  }
+}

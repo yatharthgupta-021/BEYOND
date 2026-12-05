@@ -1,0 +1,175 @@
+{
+  "version": "2.0.0",
+  "careers": [
+    {
+      "role": "Python Developer",
+      "domain": "Software Engineering",
+      "core_skills": ["Python", "SQL", "Git", "REST APIs", "Unit Testing", "Object-Oriented Programming"],
+      "optional_skills": ["FastAPI", "Flask", "Django", "Pytest", "Docker", "PostgreSQL"],
+      "next_steps": [
+        "Build a REST API service with FastAPI or Flask and PostgreSQL.",
+        "Write automated unit tests with Pytest and containerize with Docker."
+      ]
+    },
+    {
+      "role": "Java Developer",
+      "domain": "Software Engineering",
+      "core_skills": ["Java", "Object-Oriented Programming", "SQL", "Git", "Spring Boot", "Data Structures"],
+      "optional_skills": ["REST APIs", "PostgreSQL", "Docker", "Unit Testing", "Microservices"],
+      "next_steps": [
+        "Build a CRUD backend service with Spring Boot and relational database persistence.",
+        "Strengthen Data Structures, Algorithms, and automated testing."
+      ]
+    },
+    {
+      "role": "Data Analyst",
+      "domain": "Data Analytics",
+      "core_skills": ["SQL", "Microsoft Excel", "Data Analysis", "Data Visualization", "Python"],
+      "optional_skills": ["Pandas", "Power BI", "Tableau", "Statistical Analysis", "Communication"],
+      "next_steps": [
+        "Create an end-to-end exploratory analysis and dashboard in Power BI or Tableau.",
+        "Practice complex SQL aggregations and Pandas data cleaning workflows."
+      ]
+    },
+    {
+      "role": "Data Scientist",
+      "domain": "Data Science",
+      "core_skills": ["Python", "SQL", "Pandas", "NumPy", "Machine Learning", "Statistical Analysis"],
+      "optional_skills": ["Scikit-learn", "Data Visualization", "Hypothesis Testing", "Feature Engineering", "Jupyter"],
+      "next_steps": [
+        "Complete an end-to-end modeling project covering EDA, feature engineering, and evaluation.",
+        "Deepen statistical hypothesis testing and SQL analytical querying."
+      ]
+    },
+    {
+      "role": "Machine Learning Engineer",
+      "domain": "Machine Learning",
+      "core_skills": ["Python", "Machine Learning", "Scikit-learn", "Deep Learning", "Docker", "Git"],
+      "optional_skills": ["PyTorch", "TensorFlow", "FastAPI", "MLOps", "Feature Engineering", "Model Evaluation"],
+      "next_steps": [
+        "Package a trained ML model behind a FastAPI endpoint inside a Docker container.",
+        "Practice model evaluation, experiment tracking, and feature pipelines."
+      ]
+    },
+    {
+      "role": "AI Engineer",
+      "domain": "Artificial Intelligence",
+      "core_skills": ["Python", "Artificial Intelligence", "Machine Learning", "Natural Language Processing", "Generative AI", "REST APIs"],
+      "optional_skills": ["PyTorch", "Hugging Face", "LangChain", "Prompt Engineering", "FastAPI", "Docker"],
+      "next_steps": [
+        "Build an applied NLP or Generative AI prototype with structured evaluation.",
+        "Learn API deployment patterns using FastAPI and containerization."
+      ]
+    },
+    {
+      "role": "Frontend Developer",
+      "domain": "Frontend Development",
+      "core_skills": ["HTML", "CSS", "JavaScript", "React", "Git", "Responsive Design"],
+      "optional_skills": ["TypeScript", "Next.js", "Tailwind CSS", "Web Accessibility", "Jest"],
+      "next_steps": [
+        "Build a responsive multi-view web application in React and TypeScript.",
+        "Practice accessibility checks, state management, and component testing."
+      ]
+    },
+    {
+      "role": "Backend Developer",
+      "domain": "Backend Development",
+      "core_skills": ["Python", "SQL", "REST APIs", "PostgreSQL", "Git", "Authentication"],
+      "optional_skills": ["FastAPI", "Node.js", "Docker", "Redis", "Unit Testing", "System Design"],
+      "next_steps": [
+        "Design a REST API with JWT authentication, database migrations, and error handling.",
+        "Learn caching with Redis and container deployment with Docker."
+      ]
+    },
+    {
+      "role": "Full-Stack Developer",
+      "domain": "Full-Stack Development",
+      "core_skills": ["HTML", "CSS", "JavaScript", "React", "Python", "SQL", "REST APIs", "Git"],
+      "optional_skills": ["TypeScript", "Node.js", "FastAPI", "PostgreSQL", "Docker"],
+      "next_steps": [
+        "Connect a React frontend to a Python or Node.js REST API backed by PostgreSQL.",
+        "Deploy the full-stack project with CI/CD checks."
+      ]
+    },
+    {
+      "role": "Software Engineer",
+      "domain": "Software Engineering",
+      "core_skills": ["Data Structures", "Algorithms", "Object-Oriented Programming", "Git", "SQL", "Unit Testing"],
+      "optional_skills": ["Python", "Java", "C++", "System Design", "Agile"],
+      "next_steps": [
+        "Practice algorithmic problem solving and clean modular code design.",
+        "Contribute to a team codebase using Git branching, code reviews, and tests."
+      ]
+    },
+    {
+      "role": "Cybersecurity Analyst",
+      "domain": "Cybersecurity",
+      "core_skills": ["Cybersecurity", "Network Security", "Linux", "OWASP", "Vulnerability Assessment"],
+      "optional_skills": ["Penetration Testing", "SIEM", "Wireshark", "Incident Response", "Python"],
+      "next_steps": [
+        "Practice packet inspection in Wireshark and web vulnerability checks aligned with OWASP.",
+        "Set up a local lab to document vulnerability assessments and incident response playbooks."
+      ]
+    },
+    {
+      "role": "Cloud Engineer",
+      "domain": "Cloud Computing",
+      "core_skills": ["AWS", "Linux", "Docker", "IAM", "Terraform", "Network Security"],
+      "optional_skills": ["Microsoft Azure", "Google Cloud Platform", "Kubernetes", "CI/CD", "Python"],
+      "next_steps": [
+        "Provision repeatable cloud infrastructure templates using Terraform.",
+        "Practice least-privilege IAM policies and containerized service deployment."
+      ]
+    },
+    {
+      "role": "DevOps Engineer",
+      "domain": "DevOps",
+      "core_skills": ["Linux", "Git", "Docker", "CI/CD", "Kubernetes", "Bash"],
+      "optional_skills": ["GitHub Actions", "Terraform", "AWS", "Prometheus", "Grafana"],
+      "next_steps": [
+        "Automate build, test, and container deployment pipelines with GitHub Actions.",
+        "Practice Kubernetes manifests and observability with Prometheus and Grafana."
+      ]
+    },
+    {
+      "role": "Database Developer",
+      "domain": "Databases",
+      "core_skills": ["SQL", "PostgreSQL", "MySQL", "Data Warehousing", "ETL"],
+      "optional_skills": ["MongoDB", "Redis", "Python", "Performance Tuning", "SQL Server"],
+      "next_steps": [
+        "Design normalized schemas, indexes, and query optimization benchmarks.",
+        "Build an automated ETL pipeline loading clean data into PostgreSQL."
+      ]
+    },
+    {
+      "role": "Business Analyst",
+      "domain": "Business Analytics",
+      "core_skills": ["Business Analysis", "Microsoft Excel", "SQL", "Requirements Gathering", "Communication"],
+      "optional_skills": ["Power BI", "Tableau", "KPI Tracking", "Stakeholder Management", "Agile"],
+      "next_steps": [
+        "Document user stories and KPI definitions for a sample product workflow.",
+        "Build an executive summary dashboard combining SQL queries and Excel or Power BI."
+      ]
+    },
+    {
+      "role": "UI/UX Designer",
+      "domain": "UI/UX",
+      "core_skills": ["UI/UX Design", "Figma", "Wireframing", "Prototyping", "User Research"],
+      "optional_skills": ["Usability Testing", "Design Systems", "Web Accessibility", "HTML", "CSS"],
+      "next_steps": [
+        "Create a case study in Figma from user research and wireframes to interactive prototype.",
+        "Run usability feedback sessions and verify contrast and accessibility standards."
+      ]
+    },
+    {
+      "role": "Research Assistant",
+      "domain": "Research",
+      "core_skills": ["Academic Research", "Literature Review", "Technical Writing", "Statistical Analysis", "Python"],
+      "optional_skills": ["LaTeX", "Experimental Design", "Hypothesis Testing", "NumPy", "Machine Learning"],
+      "next_steps": [
+        "Write a structured literature synthesis with reproducible experiment scripts.",
+        "Typeset a short technical report in LaTeX with clear methodology and limitations."
+      ]
+    }
+  ]
+}
